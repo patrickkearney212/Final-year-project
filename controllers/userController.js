@@ -82,16 +82,20 @@ class UserController {
         return res.status(401).json({ success: false, error: 'Invalid email or password' });
       }
 
+      // Get user roles
+      const roles = await UserModel.getUserRoles(user.id);
+      const roleNames = roles.map(r => r.name);
+
       // Generate JWT token
       const token = jwt.sign(
-        { id: user.id, email: user.email, name: user.name },
+        { id: user.id, email: user.email, name: user.name, roles: roleNames },
         process.env.JWT_SECRET || 'your-secret-key',
         { expiresIn: process.env.JWT_EXPIRY || '86400s' }
       );
 
       res.json({
         success: true,
-        data: { id: user.id, email: user.email, name: user.name },
+        data: { id: user.id, email: user.email, name: user.name, roles: roleNames },
         token,
         message: 'Login successful',
       });

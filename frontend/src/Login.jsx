@@ -60,8 +60,28 @@ const LockIcon = () => (
 
 // ─── Admin Login Page ─────────────────────────────────────────────────────────
 function AdminLogin({ onLogin }) {
-  const [form, setForm] = useState({ uid: "", username: "", password: "" });
+  const [form, setForm] = useState({ email: "", password: "" });
+  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(false);
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  const handleAdminLogin = async () => {
+    setError(null);
+    setLoading(true);
+    
+    if (!form.email || !form.password) {
+      setError("Email and password are required");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      await onLogin(form.email, form.password);
+    } catch (err) {
+      setError(err.message || "Login failed");
+      setLoading(false);
+    }
+  };
 
   return (
     <div style={{
@@ -84,47 +104,36 @@ function AdminLogin({ onLogin }) {
 
         {/* Title */}
         <h2 style={{ textAlign: "center", fontWeight: 700, fontSize: 20, margin: "0 0 6px", color: "#1a1d23" }}>
-          University Credentials
+          Admin Login
         </h2>
         <p style={{ textAlign: "center", fontSize: 13, color: "#6b7280", margin: "0 0 28px" }}>
-          Enter your university credentials to access the admin portal
+          Enter your credentials to access the admin portal
         </p>
 
-        {/* University ID */}
+        {/* Error Message */}
+        {error && (
+          <div style={{
+            background: "#fee2e2", border: "1px solid #fecaca", borderRadius: 8,
+            padding: "10px 12px", marginBottom: 16, color: "#991b1b", fontSize: 12
+          }}>
+            {error}
+          </div>
+        )}
+
+        {/* Email */}
         <div style={{ marginBottom: 16 }}>
           <label style={{ fontSize: 12, fontWeight: 600, color: "#374151", display: "block", marginBottom: 6 }}>
-            University ID
+            Email
           </label>
           <div style={{ position: "relative" }}>
             <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)" }}>
               <IdIcon />
             </span>
             <input
-              placeholder="e.g. UC8123456"
-              value={form.uid}
-              onChange={e => set("uid", e.target.value)}
-              style={{
-                width: "100%", boxSizing: "border-box", padding: "10px 12px 10px 38px",
-                border: "1px solid #e5e7eb", borderRadius: 8, fontSize: 13,
-                outline: "none", color: "#1a1d23", background: "#fafafa"
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Username */}
-        <div style={{ marginBottom: 16 }}>
-          <label style={{ fontSize: 12, fontWeight: 600, color: "#374151", display: "block", marginBottom: 6 }}>
-            Username
-          </label>
-          <div style={{ position: "relative" }}>
-            <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)" }}>
-              <UserIcon />
-            </span>
-            <input
-              placeholder="Your username"
-              value={form.username}
-              onChange={e => set("username", e.target.value)}
+              type="email"
+              placeholder="admin@university.com"
+              value={form.email}
+              onChange={e => set("email", e.target.value)}
               style={{
                 width: "100%", boxSizing: "border-box", padding: "10px 12px 10px 38px",
                 border: "1px solid #e5e7eb", borderRadius: 8, fontSize: 13,
@@ -159,14 +168,15 @@ function AdminLogin({ onLogin }) {
 
         {/* Submit */}
         <button
-          onClick={onLogin}
+          onClick={handleAdminLogin}
+          disabled={loading}
           style={{
-            width: "100%", padding: "12px 0", background: "#1a1d23", color: "#fff",
+            width: "100%", padding: "12px 0", background: loading ? "#9ca3af" : "#1a1d23", color: "#fff",
             border: "none", borderRadius: 8, fontSize: 14, fontWeight: 700,
-            cursor: "pointer", letterSpacing: 0.3
+            cursor: loading ? "not-allowed" : "pointer", letterSpacing: 0.3
           }}
         >
-          Continue to Admin Portal
+          {loading ? "Logging in..." : "Continue to Admin Portal"}
         </button>
       </div>
     </div>

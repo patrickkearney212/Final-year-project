@@ -8,7 +8,8 @@
     "dev": "nodemon server.js",
     "test": "jest",
     "db:init": "node config/schema.js",
-    "db:reset": "node config/schema.js reset"
+    "db:reset": "node config/schema.js reset",
+    "create-admin": "node create-admin.js"
   },
   "keywords": [
     "nodejs",

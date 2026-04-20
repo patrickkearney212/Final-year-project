@@ -190,7 +190,7 @@ Then register in `server.js`: `app.use('/api/new', require('./routes/new'))`
 **Always use parameterized queries to prevent SQL injection:**
 
 ```javascript
-// ✓ CORRECT
+// [OK] CORRECT
 const result = await pool.query('SELECT * FROM users WHERE id = $1', [id]);
 
 // ✗ WRONG - SQL injection vulnerability

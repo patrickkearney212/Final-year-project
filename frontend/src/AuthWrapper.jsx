@@ -38,8 +38,10 @@ export default function AuthWrapper() {
       }
 
       const data = await response.json();
+      console.log('Login response received:', data); // Debug log
       localStorage.setItem('token', data.token);
       localStorage.setItem('user', JSON.stringify(data.data));
+      console.log('User data stored:', data.data); // Debug log
       setUser(data.data);
       setView('app');
     } catch (error) {

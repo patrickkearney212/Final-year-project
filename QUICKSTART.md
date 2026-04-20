@@ -50,7 +50,7 @@ JWT_EXPIRY=86400
 npm run db:init
 ```
 
-You should see: `✓ Database initialization completed successfully!`
+You should see: `[OK] Database initialization completed successfully!`
 
 ### Step 5: Start Server (1 min)
 
@@ -60,7 +60,7 @@ npm run dev
 
 You should see:
 ```
-✓ Server running on http://localhost:3000
+[OK] Server running on http://localhost:3000
 ```
 
 ## Test It Works

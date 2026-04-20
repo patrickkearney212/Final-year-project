@@ -37,6 +37,18 @@ class UserModel {
     }
   }
 
+  static async getUserRoles(userId) {
+    try {
+      const result = await pool.query(
+        'SELECT r.id, r.name FROM roles r INNER JOIN user_roles ur ON r.id = ur.role_id WHERE ur.user_id = $1',
+        [userId]
+      );
+      return result.rows;
+    } catch (error) {
+      throw new Error(`Error fetching user roles: ${error.message}`);
+    }
+  }
+
   static async createUser(name, email, passwordHash) {
     try {
       const result = await pool.query(

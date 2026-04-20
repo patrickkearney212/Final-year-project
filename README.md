@@ -17,16 +17,16 @@ A comprehensive Node.js REST API for managing server resources, bookings, and us
 
 ## Features
 
-- ✅ **Complete CRUD Operations** for Users, Resources, Bookings, and Roles
-- ✅ **Role-Based Access Control** (User, Manager, Admin)
-- ✅ **JWT Authentication** ready for integration
-- ✅ **Booking Management** with date validation
-- ✅ **Resource Tracking** with status management
-- ✅ **Pagination** for all list endpoints
-- ✅ **Input Validation** middleware
-- ✅ **Comprehensive Error Handling**
-- ✅ **File-Based Logging** system
-- ✅ **CORS Support** for cross-origin requests
+- [OK] **Complete CRUD Operations** for Users, Resources, Bookings, and Roles
+- [OK] **Role-Based Access Control** (User, Manager, Admin)
+- [OK] **JWT Authentication** ready for integration
+- [OK] **Booking Management** with date validation
+- [OK] **Resource Tracking** with status management
+- [OK] **Pagination** for all list endpoints
+- [OK] **Input Validation** middleware
+- [OK] **Comprehensive Error Handling**
+- [OK] **File-Based Logging** system
+- [OK] **CORS Support** for cross-origin requests
 
 ## Prerequisites
 

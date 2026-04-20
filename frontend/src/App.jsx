@@ -662,8 +662,25 @@ function BookingForm() {
 // ─── App ──────────────────────────────────────────────────────────────────────
 export default function App({ onLogout, user }) {
   const [view, setView] = useState("student"); // student | admin-approve | admin-book
-  const isAdmin = view === "admin-approve" || view === "admin-book";
+  const userIsAdmin = user?.roles?.includes("admin");
+  console.log('App component loaded. User:', user, 'Is Admin:', userIsAdmin); // Debug log
+  const isAdmin = userIsAdmin && (view === "admin-approve" || view === "admin-book");
   const [adminTab, setAdminTab] = useState("book");
+
+  // Force view back to student if user is not admin
+  const handleViewChange = (newView) => {
+    if (newView !== "student" && !userIsAdmin) {
+      return; // Prevent non-admin users from switching to admin views
+    }
+    setView(newView);
+  };
+
+  // Reset view to student if user loses admin status
+  useEffect(() => {
+    if (!userIsAdmin && (view === "admin-approve" || view === "admin-book")) {
+      setView("student");
+    }
+  }, [userIsAdmin, view]);
 
   const handleLogout = () => {
     if (onLogout) {
@@ -699,12 +716,12 @@ export default function App({ onLogout, user }) {
       </header>
 
       {/* Admin tabs */}
-      {isAdmin && (
+      {userIsAdmin && (
         <div style={s.tabs}>
-          <button style={s.tab(adminTab === "book")} onClick={() => { setAdminTab("book"); setView("admin-book"); }}>
+          <button style={s.tab(adminTab === "book")} onClick={() => { setAdminTab("book"); handleViewChange("admin-book"); }}>
             <BookIcon /> Book Resources
           </button>
-          <button style={s.tab(adminTab === "approve")} onClick={() => { setAdminTab("approve"); setView("admin-approve"); }}>
+          <button style={s.tab(adminTab === "approve")} onClick={() => { setAdminTab("approve"); handleViewChange("admin-approve"); }}>
             <ApproveIcon /> Approve Bookings
           </button>
         </div>

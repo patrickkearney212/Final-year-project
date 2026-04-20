@@ -1,6 +1,6 @@
 # Frontend Testing Guide
 
-## Setup Complete ✅
+## Setup Complete [OK]
 
 Your React frontend is now configured with **Vitest** and **React Testing Library**.
 

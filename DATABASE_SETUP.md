@@ -85,13 +85,13 @@ npm run db:init
 **Output should show:**
 
 ```
-✓ Roles table created
-✓ Users table created
-✓ Resources table created
-✓ Bookings table created
-✓ Indexes created
-✓ Default roles inserted
-✓ Database initialization completed successfully!
+[OK] Roles table created
+[OK] Users table created
+[OK] Resources table created
+[OK] Bookings table created
+[OK] Indexes created
+[OK] Default roles inserted
+[OK] Database initialization completed successfully!
 ```
 
 ### 4. Verify Tables Were Created
