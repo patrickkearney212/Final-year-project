@@ -183,13 +183,10 @@ function BookingModal({ resource, userId, onClose, onSuccess }) {
       setError(null);
       
       await bookingsApi.create({
-        resourceId: resource.id,
-        userId: userId,
-        startDate: startDate,
-        endDate: endDate,
-        status: "pending"
-      });
-
+  resourceId: resource.id,
+  startDate,
+  endDate
+});
       onSuccess();
       onClose();
     } catch (err) {
@@ -261,14 +258,15 @@ function StudentPage({ user }) {
   const [selectedResource, setSelectedResource] = useState(null);
   const [showBookingModal, setShowBookingModal] = useState(false);
 
-  const fetchBookings = async () => {
-    try {
-      const bookingsResponse = await bookingsApi.getAll(1, 100, "pending");
-      setUserBookings(bookingsResponse?.data || []);
-    } catch (err) {
-      console.error("Error fetching bookings:", err);
-    }
-  };
+ const fetchBookings = async () => {
+  try {
+    if (!user?.id) return;
+    const bookingsResponse = await bookingsApi.getUserBookings(user.id, 1, 100);
+    setUserBookings(bookingsResponse?.data || []);
+  } catch (err) {
+    console.error("Error fetching bookings:", err);
+  }
+};
 
   useEffect(() => {
     const fetchData = async () => {
@@ -289,7 +287,20 @@ function StudentPage({ user }) {
 
     fetchData();
   }, []);
-
+const getStatusColor = (status) => {
+  switch (status) {
+    case "confirmed":
+      return "#16a34a";
+    case "cancelled":
+      return "#dc2626";
+    case "pending":
+      return "#f59e0b";
+    case "completed":
+      return "#2563eb";
+    default:
+      return "#6b7280";
+  }
+};
   const handleBooking = (resource) => {
     setSelectedResource(resource);
     setShowBookingModal(true);
@@ -370,7 +381,7 @@ function StudentPage({ user }) {
                         <td style={s.td}>{new Date(booking.start_date).toLocaleDateString()}</td>
                         <td style={s.td}>{new Date(booking.end_date).toLocaleDateString()}</td>
                         <td style={s.td}>
-                          <span style={s.badge(booking.status === "confirmed" ? "#16a34a" : "#f59e0b")}>
+                          <span style={s.badge(getStatusColor(booking.status))}>
                             {booking.status}
                           </span>
                         </td>
@@ -394,46 +405,52 @@ function ApprovalPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    const fetchPendingBookings = async () => {
-      try {
-        setLoading(true);
-        const response = await bookingsApi.getAll(1, 100, "pending");
-        setPending(response?.data || []);
-        setError(null);
-      } catch (err) {
-        setError(err.message);
-        console.error("Error fetching pending bookings:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
+  const fetchBookings = async () => {
+  try {
+    setLoading(true);
 
-    fetchPendingBookings();
-  }, []);
+    const pendingResponse = await bookingsApi.getAll(1, 100, "pending");
+    const confirmedResponse = await bookingsApi.getAll(1, 100, "confirmed");
+    const cancelledResponse = await bookingsApi.getAll(1, 100, "cancelled");
 
-  const handleApprove = async (id) => {
-    try {
-      const item = pending.find(p => p.id === id);
-      await bookingsApi.update(id, { status: "confirmed" });
-      setPending(prev => prev.filter(p => p.id !== id));
-      setProcessed(prev => [...prev, { ...item, action: "approved" }]);
-    } catch (err) {
-      alert(`Error approving booking: ${err.message}`);
-    }
-  };
+    setPending(pendingResponse?.data || []);
 
-  const handleReject = async (id) => {
-    try {
-      const item = pending.find(p => p.id === id);
-      await bookingsApi.update(id, { status: "cancelled" });
-      setPending(prev => prev.filter(p => p.id !== id));
-      setProcessed(prev => [...prev, { ...item, action: "rejected" }]);
-    } catch (err) {
-      alert(`Error rejecting booking: ${err.message}`);
-    }
-  };
+    const processedBookings = [
+      ...(confirmedResponse?.data || []).map(item => ({ ...item, action: "approved" })),
+      ...(cancelledResponse?.data || []).map(item => ({ ...item, action: "rejected" })),
+    ];
 
+    setProcessed(processedBookings);
+    setError(null);
+  } catch (err) {
+    setError(err.message);
+    console.error("Error fetching bookings:", err);
+  } finally {
+    setLoading(false);
+  }
+};
+
+useEffect(() => {
+  fetchBookings();
+}, []);
+
+ const handleApprove = async (id) => {
+  try {
+    await bookingsApi.updateStatus(id, "confirmed");
+    await fetchBookings();
+  } catch (err) {
+    alert(`Error approving booking: ${err.message}`);
+  }
+};
+
+ const handleReject = async (id) => {
+  try {
+    await bookingsApi.updateStatus(id, "cancelled");
+    await fetchBookings();
+  } catch (err) {
+    alert(`Error rejecting booking: ${err.message}`);
+  }
+};
   return (
     <div style={s.page}>
       <div style={s.pageTitle}>Resource Booking Approvals</div>
@@ -553,13 +570,11 @@ function BookingForm() {
       setSubmitError(null);
       
       await bookingsApi.create({
-        resourceId: parseInt(form.resourceId),
-        userId: parseInt(form.userId),
-        startDate: form.startDate,
-        endDate: form.endDate,
-        status: "pending",
-        notes: form.notes
-      });
+  resourceId: parseInt(form.resourceId),
+  startDate: form.startDate,
+  endDate: form.endDate,
+  notes: form.notes
+});
 
       setSubmitSuccess(true);
       setForm({ resourceId: "", userId: "1", startDate: "", endDate: "", notes: "" });
@@ -662,7 +677,11 @@ function BookingForm() {
 // ─── App ──────────────────────────────────────────────────────────────────────
 export default function App({ onLogout, user }) {
   const [view, setView] = useState("student"); // student | admin-approve | admin-book
-  const userIsAdmin = user?.roles?.includes("admin");
+const userRoles = Array.isArray(user?.roles)
+  ? user.roles.map(role => String(role).toLowerCase())
+  : [];
+
+const userIsAdmin = userRoles.includes("admin");
   console.log('App component loaded. User:', user, 'Is Admin:', userIsAdmin); // Debug log
   const isAdmin = userIsAdmin && (view === "admin-approve" || view === "admin-book");
   const [adminTab, setAdminTab] = useState("book");
@@ -728,9 +747,9 @@ export default function App({ onLogout, user }) {
       )}
 
       {/* Page content */}
-      {view === "student" && <StudentPage user={user} />}
-      {view === "admin-book" && <BookingForm />}
-      {view === "admin-approve" && <ApprovalPage />}
+     {view === "student" && <StudentPage user={user} />}
+{userIsAdmin && view === "admin-book" && <StudentPage user={user} />}
+{userIsAdmin && view === "admin-approve" && <ApprovalPage />}
     </div>
   );
 }

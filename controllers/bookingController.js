@@ -55,24 +55,35 @@ class BookingController {
   }
 
   static async getUserBookings(req, res) {
-    try {
-      const { userId } = req.params;
-      const page = parseInt(req.query.page) || 1;
-      const limit = parseInt(req.query.limit) || 10;
-      const offset = (page - 1) * limit;
+  try {
+    const requestedUserId = parseInt(req.params.userId, 10);
+    const loggedInUserId = req.user.id;
+    const roles = req.user?.roles || [];
+    const isAdmin = Array.isArray(roles) && roles.map(r => String(r).toLowerCase()).includes('admin');
 
-      const bookings = await BookingModel.getBookingsByUser(userId, limit, offset);
-
-      res.json({
-        success: true,
-        data: bookings,
-        pagination: { page, limit },
+    if (!isAdmin && requestedUserId !== loggedInUserId) {
+      return res.status(403).json({
+        success: false,
+        error: 'Access denied',
       });
-    } catch (error) {
-      logger.error(`Error fetching user bookings: ${error.message}`);
-      res.status(500).json({ success: false, error: error.message });
     }
+
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const offset = (page - 1) * limit;
+
+    const bookings = await BookingModel.getBookingsByUser(requestedUserId, limit, offset);
+
+    res.json({
+      success: true,
+      data: bookings,
+      pagination: { page, limit },
+    });
+  } catch (error) {
+    logger.error(`Error fetching user bookings: ${error.message}`);
+    res.status(500).json({ success: false, error: error.message });
   }
+}
 
   static async getResourceBookings(req, res) {
     try {
@@ -94,87 +105,82 @@ class BookingController {
     }
   }
 
-  static async createBooking(req, res) {
-    try {
-      const { resourceId, userId, startDate, endDate } = req.body;
-      const status = req.body.status || 'pending';
-      const ipAddress = req.ip || null;
+ static async createBooking(req, res) {
+  try {
+    const { resourceId, startDate, endDate } = req.body;
+    const userId = req.user.id;
+    const status = 'pending';
+    const ipAddress = req.ip || null;
 
-      // Validate required fields
-      if (!resourceId || !userId || !startDate || !endDate) {
-        return res.status(400).json({
-          success: false,
-          error: 'resourceId, userId, startDate, and endDate are required',
-        });
-      }
-
-      // Validate date format
-      if (isNaN(new Date(startDate).getTime()) || isNaN(new Date(endDate).getTime())) {
-        return res.status(400).json({
-          success: false,
-          error: 'Invalid date format. Use ISO 8601 format (YYYY-MM-DDTHH:mm:ss)',
-        });
-      }
-
-      logger.info(`Attempting to create booking for resource ${resourceId} by user ${userId}`);
-
-      // Create booking with all validations
-      const booking = await BookingModel.createBooking(resourceId, userId, startDate, endDate, status);
-
-      // Log to audit trail
-      await AuditLogModel.createLog(
-        userId,
-        'booking',
-        booking.id,
-        'create',
-        null,
-        booking,
-        ipAddress
-      );
-
-      // Send notification to user
-      await NotificationModel.createNotification(
-        userId,
-        'booking',
-        'Booking Created',
-        `Your booking for resource ${resourceId} has been created with status: ${status}`,
-        'booking',
-        booking.id
-      );
-
-      logger.info(`Booking created successfully: ${booking.id}`);
-
-      res.status(201).json({
-        success: true,
-        data: booking,
-        message: 'Booking created successfully',
+    if (!resourceId || !startDate || !endDate) {
+      return res.status(400).json({
+        success: false,
+        error: 'resourceId, startDate, and endDate are required',
       });
-    } catch (error) {
-      logger.error(`Error creating booking: ${error.message}`);
-
-      // Return specific error messages
-      if (error.message.includes('does not exist') || error.message.includes('not found')) {
-        return res.status(404).json({ success: false, error: error.message });
-      }
-
-      if (error.message.includes('already booked') || error.message.includes('not available')) {
-        return res.status(409).json({ success: false, error: error.message });
-      }
-
-      if (error.message.includes('must be') || error.message.includes('future')) {
-        return res.status(400).json({ success: false, error: error.message });
-      }
-
-      res.status(500).json({ success: false, error: error.message });
     }
+
+    if (isNaN(new Date(startDate).getTime()) || isNaN(new Date(endDate).getTime())) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid date format. Use ISO 8601 format (YYYY-MM-DDTHH:mm:ss)',
+      });
+    }
+
+    logger.info(`Attempting to create booking for resource ${resourceId} by user ${userId}`);
+
+    const booking = await BookingModel.createBooking(resourceId, userId, startDate, endDate, status);
+
+    await AuditLogModel.createLog(
+      userId,
+      'booking',
+      booking.id,
+      'create',
+      null,
+      booking,
+      ipAddress
+    );
+
+    await NotificationModel.createNotification(
+      userId,
+      'booking',
+      'Booking Created',
+      `Your booking for resource ${resourceId} has been created with status: ${status}`,
+      'booking',
+      booking.id
+    );
+
+    logger.info(`Booking created successfully: ${booking.id}`);
+
+    res.status(201).json({
+      success: true,
+      data: booking,
+      message: 'Booking created successfully',
+    });
+  } catch (error) {
+    logger.error(`Error creating booking: ${error.message}`);
+
+    if (error.message.includes('does not exist') || error.message.includes('not found')) {
+      return res.status(404).json({ success: false, error: error.message });
+    }
+
+    if (error.message.includes('already booked') || error.message.includes('not available')) {
+      return res.status(409).json({ success: false, error: error.message });
+    }
+
+    if (error.message.includes('must be') || error.message.includes('future')) {
+      return res.status(400).json({ success: false, error: error.message });
+    }
+
+    res.status(500).json({ success: false, error: error.message });
   }
+}
 
   static async updateBookingStatus(req, res) {
     try {
       const { id } = req.params;
       const { status, reason } = req.body;
       const ipAddress = req.ip || null;
-      const userId = req.body.changedBy || null;
+      const userId = req.user.id;
 
       if (!status) {
         return res.status(400).json({
@@ -191,13 +197,13 @@ class BookingController {
         });
       }
 
-      logger.info(`Updating booking ${id} status to ${status}`);
+      logger.info(`Admin user ${userId} updating booking ${id} status to ${status}`);
 
-      const booking = await BookingModel.updateBookingStatus(id, status, userId, reason);
+    const bookingBefore = await BookingModel.getBookingById(id);
 
-      if (!booking) {
-        return res.status(404).json({ success: false, error: 'Booking not found' });
-      }
+    if (!bookingBefore) {
+      return res.status(404).json({ success: false, error: 'Booking not found' });
+    }
 
       // Log to audit trail
       await AuditLogModel.createLog(
@@ -274,7 +280,7 @@ class BookingController {
     try {
       const { id } = req.params;
       const ipAddress = req.ip || null;
-      const userId = req.body?.userId || null;
+      const userId = req.user.id;
 
       // Get booking before deletion for audit log
       const booking = await BookingModel.getBookingById(id);

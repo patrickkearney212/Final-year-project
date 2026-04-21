@@ -1,33 +1,19 @@
 const express = require('express');
 const BookingController = require('../controllers/bookingController');
-
+const authMiddleware = require('../middleware/authMiddleware');
+const requireAdmin = require('../middleware/requireAdmin');
 const router = express.Router();
 
-// Get all bookings with optional status filter
-router.get('/', BookingController.getBookings);
-
-// Check availability for a time period
-router.get('/check-availability', BookingController.checkAvailability);
-
-// Get booking by ID
-router.get('/:id', BookingController.getBookingById);
-
-// Get all bookings for a specific user
-router.get('/user/:userId', BookingController.getUserBookings);
-
-// Get all bookings for a specific resource
-router.get('/resource/:resourceId', BookingController.getResourceBookings);
-
-// Create new booking
-router.post('/', BookingController.createBooking);
-
-// Update booking status (with history tracking)
-router.put('/:id/status', BookingController.updateBookingStatus);
-
-// Update booking details
-router.put('/:id', BookingController.updateBooking);
-
-// Delete booking
-router.delete('/:id', BookingController.deleteBooking);
-
+// Logged-in users
+router.get('/check-availability', authMiddleware, BookingController.checkAvailability);
+router.get('/user/:userId', authMiddleware, BookingController.getUserBookings);
+router.get('/resource/:resourceId', authMiddleware, BookingController.getResourceBookings);
+router.get('/:id', authMiddleware, BookingController.getBookingById);
+router.post('/', authMiddleware, BookingController.createBooking);
+//admin-only routes
+router.get('/', authMiddleware, requireAdmin, BookingController.getBookings);
+router.put('/:id/status', authMiddleware, requireAdmin, BookingController.updateBookingStatus);
+router.put('/:id', authMiddleware, requireAdmin, BookingController.updateBooking);
+router.delete('/:id', authMiddleware, requireAdmin, BookingController.deleteBooking);
 module.exports = router;
+

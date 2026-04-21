@@ -105,19 +105,39 @@ class UserController {
     }
   }
 
-  static async updateUser(req, res) {
-    try {
-      const { name, email, role } = req.body;
-      const user = await UserModel.updateUser(req.params.id, name, email, role);
-      if (!user) {
-        return res.status(404).json({ success: false, error: 'User not found' });
-      }
-      res.json({ success: true, data: user, message: 'User updated successfully' });
-    } catch (error) {
-      logger.error(`Error updating user: ${error.message}`);
-      res.status(500).json({ success: false, error: error.message });
+ static async updateUser(req, res) {
+  try {
+    const requestedUserId = parseInt(req.params.id, 10);
+    const loggedInUserId = req.user.id;
+    const roles = req.user?.roles || [];
+    const isAdmin = Array.isArray(roles) && roles.map(r => String(r).toLowerCase()).includes('admin');
+
+    if (!isAdmin && requestedUserId !== loggedInUserId) {
+      return res.status(403).json({
+        success: false,
+        error: 'Access denied',
+      });
     }
+
+    const { name, email, role } = req.body;
+
+    const user = await UserModel.updateUser(
+      req.params.id,
+      name,
+      email,
+      isAdmin ? role : undefined
+    );
+
+    if (!user) {
+      return res.status(404).json({ success: false, error: 'User not found' });
+    }
+
+    res.json({ success: true, data: user, message: 'User updated successfully' });
+  } catch (error) {
+    logger.error(`Error updating user: ${error.message}`);
+    res.status(500).json({ success: false, error: error.message });
   }
+}
 
   static async deleteUser(req, res) {
     try {

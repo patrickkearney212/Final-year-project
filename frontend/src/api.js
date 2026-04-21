@@ -133,7 +133,18 @@ export const bookingsApi = {
     });
     return response.data;
   },
+ /**
+   * Update booking status
+   */
+  updateStatus: async (id, status, reason = null) => {
+    const response = await apiCall(`/bookings/${id}/status`, {
+      method: 'PUT',
+      body: JSON.stringify({ status, reason }),
+    });
+    return response.data;
+  },
 
+  /**
   /**
    * Update an existing booking
    */
