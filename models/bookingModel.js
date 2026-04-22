@@ -3,49 +3,109 @@ const ResourceAvailabilityBlockModel = require('./resourceAvailabilityBlockModel
 
 class BookingModel {
   static async getAllBookings(limit = 10, offset = 0) {
-    try {
-      const result = await pool.query(
-        `SELECT id, resource_id, user_id, start_date, end_date, status, total_cost, created_at, updated_at 
-         FROM bookings ORDER BY created_at DESC LIMIT $1 OFFSET $2`,
-        [limit, offset]
-      );
-      return result.rows;
-    } catch (error) {
-      throw new Error(`Error fetching bookings: ${error.message}`);
-    }
+  try {
+    const result = await pool.query(
+      `SELECT 
+         b.id,
+         b.resource_id,
+         b.user_id,
+         b.start_date,
+         b.end_date,
+         b.status,
+         b.total_cost,
+         b.created_at,
+         b.updated_at,
+         u.name AS user_name,
+         r.name AS resource_name
+       FROM bookings b
+       JOIN users u ON b.user_id = u.id
+       JOIN resources r ON b.resource_id = r.id
+       ORDER BY b.created_at DESC
+       LIMIT $1 OFFSET $2`,
+      [limit, offset]
+    );
+    return result.rows;
+  } catch (error) {
+    throw new Error(`Error fetching bookings: ${error.message}`);
   }
+}
 
   static async getBookingById(id) {
-    try {
-      const result = await pool.query(
-        `SELECT id, resource_id, user_id, start_date, end_date, status, total_cost, created_at, updated_at 
-         FROM bookings WHERE id = $1`,
-        [id]
-      );
-      return result.rows[0];
-    } catch (error) {
-      throw new Error(`Error fetching booking: ${error.message}`);
-    }
+  try {
+    const result = await pool.query(
+      `SELECT 
+         b.id,
+         b.resource_id,
+         b.user_id,
+         b.start_date,
+         b.end_date,
+         b.status,
+         b.total_cost,
+         b.created_at,
+         b.updated_at,
+         u.name AS user_name,
+         r.name AS resource_name
+       FROM bookings b
+       JOIN users u ON b.user_id = u.id
+       JOIN resources r ON b.resource_id = r.id
+       WHERE b.id = $1`,
+      [id]
+    );
+    return result.rows[0];
+  } catch (error) {
+    throw new Error(`Error fetching booking: ${error.message}`);
   }
+}
 
   static async getBookingsByUser(userId, limit = 10, offset = 0) {
-    try {
-      const result = await pool.query(
-        `SELECT id, resource_id, user_id, start_date, end_date, status, total_cost, created_at, updated_at 
-         FROM bookings WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
-        [userId, limit, offset]
-      );
-      return result.rows;
-    } catch (error) {
-      throw new Error(`Error fetching user bookings: ${error.message}`);
-    }
+  try {
+    const result = await pool.query(
+      `SELECT 
+         b.id,
+         b.resource_id,
+         b.user_id,
+         b.start_date,
+         b.end_date,
+         b.status,
+         b.total_cost,
+         b.created_at,
+         b.updated_at,
+         u.name AS user_name,
+         r.name AS resource_name
+       FROM bookings b
+       JOIN users u ON b.user_id = u.id
+       JOIN resources r ON b.resource_id = r.id
+       WHERE b.user_id = $1
+       ORDER BY b.created_at DESC
+       LIMIT $2 OFFSET $3`,
+      [userId, limit, offset]
+    );
+    return result.rows;
+  } catch (error) {
+    throw new Error(`Error fetching user bookings: ${error.message}`);
   }
-
+}
   static async getBookingsByResource(resourceId, limit = 10, offset = 0) {
     try {
       const result = await pool.query(
-        `SELECT id, resource_id, user_id, start_date, end_date, status, total_cost, created_at, updated_at 
-         FROM bookings WHERE resource_id = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
+        `SELECT 
+           b.id,
+           b.resource_id,
+           b.user_id,
+           b.start_date,
+           b.end_date,
+           b.status,
+           b.total_cost,
+           b.created_at,
+           b.updated_at,
+           u.name AS user_name,
+           r.name AS resource_name
+         FROM bookings b
+         JOIN users u ON b.user_id = u.id
+         JOIN resources r ON b.resource_id = r.id
+         WHERE b.resource_id = $1
+         ORDER BY b.created_at DESC
+         LIMIT $2 OFFSET $3`,
         [resourceId, limit, offset]
       );
       return result.rows;
@@ -57,8 +117,24 @@ class BookingModel {
   static async getBookingsByStatus(status, limit = 10, offset = 0) {
     try {
       const result = await pool.query(
-        `SELECT id, resource_id, user_id, start_date, end_date, status, total_cost, created_at, updated_at 
-         FROM bookings WHERE status = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
+        `SELECT 
+           b.id,
+           b.resource_id,
+           b.user_id,
+           b.start_date,
+           b.end_date,
+           b.status,
+           b.total_cost,
+           b.created_at,
+           b.updated_at,
+           u.name AS user_name,
+           r.name AS resource_name
+         FROM bookings b
+         JOIN users u ON b.user_id = u.id
+         JOIN resources r ON b.resource_id = r.id
+         WHERE b.status = $1
+         ORDER BY b.created_at DESC
+         LIMIT $2 OFFSET $3`,
         [status, limit, offset]
       );
       return result.rows;

@@ -9,6 +9,13 @@ const locales = {
   "en-US": enUS,
 };
 
+const GradCapIcon = () => (
+  <svg width="32" height="32" viewBox="0 0 24 24" fill="white">
+    <path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3z"/>
+    <path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/>
+  </svg>
+);
+
 const localizer = dateFnsLocalizer({
   format,
   parse,
@@ -51,7 +58,7 @@ function AdminCalendarPage() {
     fetchBookings();
   }, []);
 
-  const events = bookings.map((booking) => ({
+ const events = bookings.map((booking) => ({
   id: booking.id,
   title: `${booking.resource_name || `Resource ${booking.resource_id}`} — ${booking.user_name || `User ${booking.user_id}`}`,
   start: new Date(booking.start_date),
@@ -605,7 +612,7 @@ const getStatusColor = (status) => {
                   <tbody>
                     {userBookings.map(booking => (
                       <tr key={booking.id}>
-                        <td style={s.td}>{booking.resource_id}</td>
+                       <td style={s.td}>{booking.resource_name || booking.resource_id}</td>
                         <td style={s.td}>{new Date(booking.start_date).toLocaleDateString()}</td>
                         <td style={s.td}>{new Date(booking.end_date).toLocaleDateString()}</td>
                         <td style={s.td}>
@@ -1143,7 +1150,8 @@ useEffect(() => {
               {pending.map(row => (
                 <tr key={row.id}>
                   <td style={s.td}>{row.id}</td>
-                  <td style={s.td}>{row.resource_id}</td>
+                  <td style={s.td}>{row.resource_name || row.resource_id}</td>
+                   <td style={s.td}>{row.user_name || row.user_id}</td>
                   <td style={s.td}>{new Date(row.start_date).toLocaleDateString()}</td>
                   <td style={s.td}>{new Date(row.end_date).toLocaleDateString()}</td>
                   <td style={s.td}>
@@ -1182,7 +1190,7 @@ useEffect(() => {
           <table style={s.table}>
             <thead>
               <tr>
-                {["ID", "Resource", "Start Date", "End Date", "Status"].map(h => (
+                {["ID", "Resource", "Booked By", "Start Date", "End Date", "Status"].map(h => (
                   <th key={h} style={s.th}>{h}</th>
                 ))}
               </tr>
@@ -1191,7 +1199,8 @@ useEffect(() => {
               {processed.map(row => (
                 <tr key={row.id}>
                   <td style={s.td}>{row.id}</td>
-                  <td style={s.td}>{row.resource_id}</td>
+                  <td style={s.td}>{row.resource_name || row.resource_id}</td>
+                  <td style={s.td}>{row.user_name || row.user_id}</td>
                   <td style={s.td}>{new Date(row.start_date).toLocaleDateString()}</td>
                   <td style={s.td}>{new Date(row.end_date).toLocaleDateString()}</td>
                   <td style={s.td}>
@@ -1406,9 +1415,11 @@ const getAccessLabel = (roles) => {
       {/* Header */}
       <header style={s.header}>
         <div style={s.logoRow}>
-          <div style={s.logoBox}><ServerIcon /></div>
+         <div style={s.logoBox}>
+  <GradCapIcon />
+</div>
           <div>
-            <div style={s.logoText}>HPC Resource {isAdmin ? "Admin Portal" : "Booking"}</div>
+            <div style={s.logoText}>UL Server Booking System {isAdmin ? "Admin Portal" : "Booking"}</div>
             <div style={s.logoSub}>{isAdmin ? "High Performance Computing Management" : "Book computing resources for your research"}</div>
           </div>
         </div>

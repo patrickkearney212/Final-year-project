@@ -272,12 +272,15 @@ await onLogin(form.email, form.password);
 
       {/* Grid background with logo */}
       <div style={{
-        width: "100%", maxWidth: 320, position: "relative",
-        backgroundImage: "linear-gradient(#ffcccc 1px, transparent 1px), linear-gradient(90deg, #ffcccc 1px, transparent 1px)",
-        backgroundSize: "28px 28px", padding: "40px 0", display: "flex",
-        flexDirection: "column", alignItems: "center", borderTop: "1px solid #ffcccc"
-      }}>
-        <ULLogo />
+  width: "100%",
+  maxWidth: 320,
+  position: "relative",
+  padding: "40px 0",
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "center"
+}}>
+        <GradCapIcon />
         <div style={{ marginTop: 16, textAlign: "center" }}>
           <div style={{ fontWeight: 700, fontSize: 17, color: "#1a1d23", letterSpacing: 1, fontFamily: "'DM Sans', sans-serif" }}>
             UNIVERSITY OF
