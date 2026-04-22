@@ -43,23 +43,69 @@ class UserController {
   }
 
   static async createUser(req, res) {
-    try {
-      const { name, email, password, role } = req.body;
+  try {
+    const { name, email, password } = req.body;
 
-      // Validate input
-      if (!name || !email || !password) {
-        return res.status(400).json({ success: false, error: 'Name, email, and password are required' });
-      }
-
-      // Hash password
-      const passwordHash = await bcrypt.hash(password, 10);
-      const user = await UserModel.createUser(name, email, passwordHash);
-      res.status(201).json({ success: true, data: user, message: 'User created successfully' });
-    } catch (error) {
-      logger.error(`Error creating user: ${error.message}`);
-      res.status(500).json({ success: false, error: error.message });
+    if (!name || !email || !password) {
+      return res.status(400).json({
+        success: false,
+        error: 'Name, email, and password are required'
+      });
     }
+
+    let roleName;
+    const normalizedEmail = String(email).toLowerCase().trim();
+
+    if (normalizedEmail.endsWith('@postgrad.ul.ie')) {
+      roleName = 'postgrad';
+    } else if (normalizedEmail.endsWith('@researcher.ul.ie')) {
+      roleName = 'researcher';
+    } else if (normalizedEmail.endsWith('@ul.ie')) {
+      roleName = 'undergrad';
+    } else {
+      return res.status(400).json({
+        success: false,
+        error: 'Please use a valid university email address'
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    const user = await UserModel.createUser(name, normalizedEmail, passwordHash);
+    const role = await UserModel.getRoleByName(roleName);
+
+    if (!role) {
+      return res.status(500).json({
+        success: false,
+        error: `Role '${roleName}' not found in database`
+      });
+    }
+
+    await UserModel.assignRoleToUser(user.id, role.id);
+
+    res.status(201).json({
+      success: true,
+      data: {
+        ...user,
+        role: roleName
+      },
+      message: 'User created successfully'
+    });
+  } catch (error) {
+    logger.error(`Error creating user: ${error.message}`);
+
+    if (
+      error.message.includes('duplicate key value violates unique constraint') &&
+      error.message.includes('users_email_key')
+    ) {
+      return res.status(409).json({
+        success: false,
+        error: 'An account with this email already exists'
+      });
+    }
+
+    res.status(500).json({ success: false, error: error.message });
   }
+}
 
   static async login(req, res) {
     try {

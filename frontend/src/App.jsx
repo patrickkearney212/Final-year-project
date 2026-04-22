@@ -52,14 +52,14 @@ function AdminCalendarPage() {
   }, []);
 
   const events = bookings.map((booking) => ({
-    id: booking.id,
-    title: `Resource ${booking.resource_id} — ${booking.status}`,
-    start: new Date(booking.start_date),
-    end: new Date(booking.end_date),
-    resourceId: booking.resource_id,
-    status: booking.status,
-    booking,
-  }));
+  id: booking.id,
+  title: `${booking.resource_name || `Resource ${booking.resource_id}`} — ${booking.user_name || `User ${booking.user_id}`}`,
+  start: new Date(booking.start_date),
+  end: new Date(booking.end_date),
+  resourceId: booking.resource_id,
+  status: booking.status,
+  booking,
+}));
 
   const eventStyleGetter = (event) => {
     let backgroundColor = "#6b7280";
@@ -106,41 +106,49 @@ function AdminCalendarPage() {
       )}
 
       {selectedEvent && (
-        <div style={{ ...s.panel, marginTop: 20 }}>
-          <div style={s.panelTitle}>Booking Details</div>
-          <div style={s.panelSub}>Selected calendar entry</div>
+  <div style={{ ...s.panel, marginTop: 20 }}>
+    <div style={s.panelTitle}>Booking Details</div>
+    <div style={s.panelSub}>Selected calendar entry</div>
 
-          <div style={s.formGroup}>
-            <label style={s.label}>Booking ID</label>
-            <div style={s.specVal}>{selectedEvent.booking.id}</div>
-          </div>
+    <div style={s.formGroup}>
+      <label style={s.label}>Booking ID</label>
+      <div style={s.specVal}>{selectedEvent.booking.id}</div>
+    </div>
 
-          <div style={s.formGroup}>
-            <label style={s.label}>Resource ID</label>
-            <div style={s.specVal}>{selectedEvent.booking.resource_id}</div>
-          </div>
+    <div style={s.formGroup}>
+      <label style={s.label}>Resource</label>
+      <div style={s.specVal}>
+        {selectedEvent.booking.resource_name || `Resource ${selectedEvent.booking.resource_id}`}
+      </div>
+    </div>
 
-          <div style={s.formGroup}>
-            <label style={s.label}>User ID</label>
-            <div style={s.specVal}>{selectedEvent.booking.user_id}</div>
-          </div>
+    <div style={s.formGroup}>
+      <label style={s.label}>Booked By</label>
+      <div style={s.specVal}>
+        {selectedEvent.booking.user_name || `User ${selectedEvent.booking.user_id}`}
+      </div>
+    </div>
 
-          <div style={s.formGroup}>
-            <label style={s.label}>Status</label>
-            <div style={s.specVal}>{selectedEvent.booking.status}</div>
-          </div>
+    <div style={s.formGroup}>
+      <label style={s.label}>Status</label>
+      <div style={s.specVal}>{selectedEvent.booking.status}</div>
+    </div>
 
-          <div style={s.formGroup}>
-            <label style={s.label}>Start</label>
-            <div style={s.specVal}>{new Date(selectedEvent.booking.start_date).toLocaleString()}</div>
-          </div>
+    <div style={s.formGroup}>
+      <label style={s.label}>Start</label>
+      <div style={s.specVal}>
+        {new Date(selectedEvent.booking.start_date).toLocaleString()}
+      </div>
+    </div>
 
-          <div style={s.formGroup}>
-            <label style={s.label}>End</label>
-            <div style={s.specVal}>{new Date(selectedEvent.booking.end_date).toLocaleString()}</div>
-          </div>
-        </div>
-      )}
+    <div style={s.formGroup}>
+      <label style={s.label}>End</label>
+      <div style={s.specVal}>
+        {new Date(selectedEvent.booking.end_date).toLocaleString()}
+      </div>
+    </div>
+  </div>
+)}
     </div>
   );
 }
@@ -274,26 +282,62 @@ const s = {
 // ─── ResourceCard ─────────────────────────────────────────────────────────────
 function ResourceCard({ resource, iconColor = "#2563eb", onBook }) {
   const available = resource.status === "available";
-  const IconComp = resource.type === "storage" ? StorageIcon : resource.type === "network" ? NetworkIcon : resource.type === "cpu" ? CpuIcon : ServerIcon;
-  
+  const IconComp =
+    resource.type === "storage"
+      ? StorageIcon
+      : resource.type === "network"
+      ? NetworkIcon
+      : resource.type === "cpu"
+      ? CpuIcon
+      : ServerIcon;
+
   return (
     <div style={s.card}>
       <div style={s.cardTop}>
         <div style={s.cardIcon(iconColor)}><IconComp /></div>
-        <span style={s.statusBadge(resource.status)}>{available ? "Available" : "Unavailable"}</span>
+        <span style={s.statusBadge(resource.status)}>
+          {available ? "Available" : "Unavailable"}
+        </span>
       </div>
+
       <div style={s.cardName}>{resource.name}</div>
       <div style={s.cardDesc}>{resource.description}</div>
+
       <div style={s.specLabel}>Location:</div>
       <div style={s.specVal}>{resource.location || "N/A"}</div>
-      <div style={s.availRow}>
-        <div style={s.specLabel}>Capacity:</div>
-<div style={s.specVal}>{resource.capacity || 1}</div>
-        <span style={{ fontSize: 12, color: "#6b7280" }}>Resource ID:</span>
-        <span style={{ fontSize: 12, fontWeight: 600, color: "#374151" }}>{resource.id}</span>
+
+      <div style={s.specLabel}>Documentation:</div>
+      <div style={s.specVal}>
+        {resource.documentation ? (
+          resource.documentation.startsWith("http") ? (
+            <a
+              href={resource.documentation}
+              target="_blank"
+              rel="noreferrer"
+              style={{ color: "#2563eb", textDecoration: "none" }}
+            >
+              View Documentation
+            </a>
+          ) : (
+            resource.documentation
+          )
+        ) : (
+          "No documentation available"
+        )}
       </div>
-      <button 
-        style={s.bookBtn(!available)} 
+
+      <div style={s.specLabel}>Capacity:</div>
+      <div style={s.specVal}>{resource.capacity || 1}</div>
+
+      <div style={s.availRow}>
+        <span style={{ fontSize: 12, color: "#6b7280" }}>Resource ID:</span>
+        <span style={{ fontSize: 12, fontWeight: 600, color: "#374151" }}>
+          {resource.id}
+        </span>
+      </div>
+
+      <button
+        style={s.bookBtn(!available)}
         disabled={!available}
         onClick={() => onBook(resource)}
       >
@@ -383,19 +427,20 @@ if (availability && availability.remainingCapacity <= 0) {
           <div style={s.formGroup}>
             <label style={s.label}>Start Date *</label>
             <input
-              style={s.input}
-              type="date"
-              value={startDate}
-              onChange={e => setStartDate(e.target.value)}
-              required
-            />
+  style={s.input}
+  type="datetime-local"
+  value={startDate}
+  onChange={e => setStartDate(e.target.value)}
+  min={new Date().toISOString().slice(0,16)}
+  required
+/>
           </div>
 
           <div style={s.formGroup}>
             <label style={s.label}>End Date *</label>
             <input
               style={s.input}
-              type="date"
+              type="datetime-local"
               value={endDate}
               onChange={e => setEndDate(e.target.value)}
               required
@@ -1303,7 +1348,9 @@ const userRoles = Array.isArray(user?.roles)
 
 const userIsAdmin = userRoles.includes("admin");
   console.log('App component loaded. User:', user, 'Is Admin:', userIsAdmin); // Debug log
-  const isAdmin = userIsAdmin && (view === "admin-approve" || view === "admin-book");
+  const isAdmin =
+  userIsAdmin &&
+  (view === "admin-approve" || view === "admin-book" || view === "admin-calendar");
   const [adminTab, setAdminTab] = useState("book");
 
   // Force view back to student if user is not admin
@@ -1314,12 +1361,36 @@ const userIsAdmin = userRoles.includes("admin");
     setView(newView);
   };
 
+  // Send admins to admin resources on login
+useEffect(() => {
+  if (userIsAdmin && view === "student") {
+    setView("admin-book");
+    setAdminTab("book");
+  }
+}, [userIsAdmin, view]);
+
   // Reset view to student if user loses admin status
   useEffect(() => {
-    if (!userIsAdmin && (view === "admin-approve" || view === "admin-book")) {
-      setView("student");
-    }
-  }, [userIsAdmin, view]);
+  if (
+    !userIsAdmin &&
+    (
+      view === "admin-approve" ||
+      view === "admin-book" ||
+      view === "admin-calendar"
+    )
+  ) {
+    setView("student");
+  }
+}, [userIsAdmin, view]);
+
+const getAccessLabel = (roles) => {
+  if (!roles) return 'User Access';
+  if (roles.includes('admin')) return 'Admin Access';
+  if (roles.includes('researcher')) return 'Researcher Access';
+  if (roles.includes('postgrad')) return 'Postgraduate Access';
+  if (roles.includes('undergrad')) return 'Student Access';
+  return 'User Access';
+};
 
   const handleLogout = () => {
     if (onLogout) {
@@ -1349,32 +1420,52 @@ const userIsAdmin = userRoles.includes("admin");
             <button style={{ ...s.logoutBtn, background: isAdmin ? "#dbeafe" : "#fff", borderColor: isAdmin ? "#93c5fd" : "#d1d5db", color: isAdmin ? "#1d4ed8" : "#374151" }} onClick={() => { setView("admin-book"); setAdminTab("book"); }}>Admin</button>
           </div>
           */}
-          <div style={s.userLabel}><UserIcon />{isAdmin ? "Admin User" : "Student Access"}{!isAdmin && <span style={s.studentBadge}>● Student Access</span>}</div>
+          
+          <div style={s.userLabel}>
+  <UserIcon />
+  {getAccessLabel(user.roles)}
+  <span style={s.studentBadge}>
+    ● {getAccessLabel(user.roles)}
+  </span>
+</div>
           <button style={s.logoutBtn} onClick={handleLogout}><LogoutIcon /> Logout</button>
         </div>
       </header>
 
-      {/* Admin tabs */}
-      {userIsAdmin && (
-        <div style={s.tabs}>
-          <button style={s.tab(adminTab === "book")} onClick={() => { setAdminTab("book"); handleViewChange("admin-book"); }}>
-            <BookIcon /> Book Resources
-          </button>
-          <button style={s.tab(adminTab === "approve")} onClick={() => { setAdminTab("approve"); handleViewChange("admin-approve"); }}>
-            <ApproveIcon /> Approve Bookings
-          </button>
-          <button
-  style={s.tab(adminTab === "calendar")}
-  onClick={() => {
-    setAdminTab("calendar");
-    handleViewChange("admin-calendar");
-  }}
->
-  <BookIcon /> Booking Calendar
-</button>
-        </div>
-      )}
+   {/* Admin tabs */}
+{userIsAdmin && (
+  <div style={s.tabs}>
+    <button
+      style={s.tab(adminTab === "book")}
+      onClick={() => {
+        setAdminTab("book");
+        handleViewChange("admin-book");
+      }}
+    >
+      <BookIcon /> Edit Resources
+    </button>
 
+    <button
+      style={s.tab(adminTab === "approve")}
+      onClick={() => {
+        setAdminTab("approve");
+        handleViewChange("admin-approve");
+      }}
+    >
+      <ApproveIcon /> Approve Bookings
+    </button>
+
+    <button
+      style={s.tab(adminTab === "calendar")}
+      onClick={() => {
+        setAdminTab("calendar");
+        handleViewChange("admin-calendar");
+      }}
+    >
+      <BookIcon /> Booking Calendar
+    </button>
+  </div>
+)}
       {/* Page content */}
      {view === "student" && <StudentPage user={user} />}
 {userIsAdmin && view === "admin-book" && <AdminResourcesPage />}

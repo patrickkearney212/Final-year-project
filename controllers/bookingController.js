@@ -109,7 +109,18 @@ class BookingController {
     try {
       const { resourceId, startDate, endDate } = req.body;
       const userId = req.user.id;
-      const status = 'pending';
+     const roles = req.user?.roles || [];
+
+const normalizedRoles = Array.isArray(roles)
+  ? roles.map(r => String(r).toLowerCase())
+  : [];
+
+const autoApprove =
+  normalizedRoles.includes('postgrad') ||
+  normalizedRoles.includes('researcher') ||
+  normalizedRoles.includes('admin');
+
+const status = autoApprove ? 'confirmed' : 'pending';
       const ipAddress = req.ip || null;
 
       if (!resourceId || !startDate || !endDate) {

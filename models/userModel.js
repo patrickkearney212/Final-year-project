@@ -13,6 +13,35 @@ class UserModel {
     }
   }
 
+static async getRoleByName(roleName) {
+  try {
+    const result = await pool.query(
+      'SELECT id, name FROM roles WHERE LOWER(name) = LOWER($1)',
+      [roleName]
+    );
+    return result.rows[0];
+  } catch (error) {
+    throw new Error(`Error fetching role: ${error.message}`);
+  }
+}
+
+static async assignRoleToUser(userId, roleId) {
+  try {
+    console.log("INSERTING USER ROLE:", { userId, roleId });
+
+    const result = await pool.query(
+      'INSERT INTO user_roles (user_id, role_id) VALUES ($1, $2) RETURNING *',
+      [userId, roleId]
+    );
+
+    console.log("USER ROLE INSERT RESULT:", result.rows[0]);
+    return true;
+  } catch (error) {
+    console.log("ASSIGN ROLE ERROR:", error.message);
+    throw new Error(`Error assigning role to user: ${error.message}`);
+  }
+}
+
   static async getUserById(id) {
     try {
       const result = await pool.query(

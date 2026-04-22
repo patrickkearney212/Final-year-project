@@ -200,18 +200,22 @@ function StudentLogin({ onLogin }) {
       if (isCreating) {
         // Register
         const response = await fetch('http://localhost:3000/api/users', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: form.name || form.username,
-            email: form.email || form.username + '@student.ul.ie',
-            password: form.password
-          })
-        });
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    name: form.name || form.username,
+    email: form.email,
+    password: form.password
+  })
+});
 
-        if (!response.ok) throw new Error('Registration failed');
-        // Auto-login after registration
-        await onLogin(form.email || form.username + '@student.ul.ie', form.password);
+const data = await response.json();
+
+if (!response.ok) {
+  throw new Error(data.error || 'Registration failed');
+}
+
+await onLogin(form.email, form.password);
       } else {
         // Login
         const email = form.email || form.username;
