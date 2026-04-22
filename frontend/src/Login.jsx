@@ -29,6 +29,8 @@ const ULLogo = () => (
   </svg>
 );
 
+const UL_GREEN = "#009A44";
+
 // ─── Graduation Cap Icon ──────────────────────────────────────────────────────
 const GradCapIcon = () => (
   <svg width="32" height="32" viewBox="0 0 24 24" fill="white">
@@ -137,7 +139,7 @@ function AdminLogin({ onLogin }) {
               style={{
                 width: "100%", boxSizing: "border-box", padding: "10px 12px 10px 38px",
                 border: "1px solid #e5e7eb", borderRadius: 8, fontSize: 13,
-                outline: "none", color: "#1a1d23", background: "#fafafa"
+                outline: "none", color: UL_GREEN, background: "#fafafa"
               }}
             />
           </div>
@@ -171,7 +173,7 @@ function AdminLogin({ onLogin }) {
           onClick={handleAdminLogin}
           disabled={loading}
           style={{
-            width: "100%", padding: "12px 0", background: loading ? "#9ca3af" : "#1a1d23", color: "#fff",
+            width: "100%", padding: "12px 0", background: loading ? "#9ca3af" : UL_GREEN, color: "#fff",
             border: "none", borderRadius: 8, fontSize: 14, fontWeight: 700,
             cursor: loading ? "not-allowed" : "pointer", letterSpacing: 0.3
           }}
@@ -238,7 +240,7 @@ await onLogin(form.email, form.password);
     }}>
       {/* Welcome text */}
       <div style={{ paddingTop: 48, textAlign: "center", width: "100%" }}>
-        <h1 style={{ fontWeight: 700, fontSize: 28, margin: "0 0 6px", color: "#1a1d23", fontFamily: "inherit" }}>
+        <h1 style={{ fontWeight: 700, fontSize: 28, margin: "0 0 6px", color: UL_GREEN, fontFamily: "inherit" }}>
           welcome
         </h1>
         <p style={{ fontSize: 13, color: "#6b7280", margin: "0 0 28px", fontFamily: "'DM Sans', sans-serif" }}>
@@ -282,13 +284,13 @@ await onLogin(form.email, form.password);
 }}>
         <GradCapIcon />
         <div style={{ marginTop: 16, textAlign: "center" }}>
-          <div style={{ fontWeight: 700, fontSize: 17, color: "#1a1d23", letterSpacing: 1, fontFamily: "'DM Sans', sans-serif" }}>
+          <div style={{ fontWeight: 700, fontSize: 17, color: UL_GREEN, letterSpacing: 1, fontFamily: "'DM Sans', sans-serif" }}>
             UNIVERSITY OF
           </div>
-          <div style={{ fontWeight: 900, fontSize: 28, color: "#1a1d23", letterSpacing: 2, fontFamily: "'DM Sans', sans-serif" }}>
+          <div style={{ fontWeight: 900, fontSize: 28, color: UL_GREEN, letterSpacing: 2, fontFamily: "'DM Sans', sans-serif" }}>
             LIMERICK
           </div>
-          <div style={{ fontWeight: 700, fontSize: 15, color: "#1a1d23", letterSpacing: 2, fontFamily: "'DM Sans', sans-serif" }}>
+          <div style={{ fontWeight: 700, fontSize: 15, color: UL_GREEN, letterSpacing: 2, fontFamily: "'DM Sans', sans-serif" }}>
             IRELAND
           </div>
         </div>
