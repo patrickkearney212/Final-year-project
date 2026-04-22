@@ -1,6 +1,149 @@
 import { useState, useEffect } from "react";
+import 'react-big-calendar/lib/css/react-big-calendar.css';
 import { resourcesApi, bookingsApi, usersApi } from "./api";
+import { Calendar, dateFnsLocalizer } from "react-big-calendar";
+import { format, parse, startOfWeek, getDay } from "date-fns";
+import enUS from "date-fns/locale/en-US";
 
+const locales = {
+  "en-US": enUS,
+};
+
+const localizer = dateFnsLocalizer({
+  format,
+  parse,
+  startOfWeek,
+  getDay,
+  locales,
+});
+
+function AdminCalendarPage() {
+  const [bookings, setBookings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [selectedEvent, setSelectedEvent] = useState(null);
+
+  const fetchBookings = async () => {
+    try {
+      setLoading(true);
+
+      const pendingResponse = await bookingsApi.getAll(1, 100, "pending");
+      const confirmedResponse = await bookingsApi.getAll(1, 100, "confirmed");
+      const cancelledResponse = await bookingsApi.getAll(1, 100, "cancelled");
+
+      const allBookings = [
+        ...(pendingResponse?.data || []),
+        ...(confirmedResponse?.data || []),
+        ...(cancelledResponse?.data || []),
+      ];
+
+      setBookings(allBookings);
+      setError(null);
+    } catch (err) {
+      setError(err.message);
+      console.error("Error fetching bookings:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchBookings();
+  }, []);
+
+  const events = bookings.map((booking) => ({
+    id: booking.id,
+    title: `Resource ${booking.resource_id} — ${booking.status}`,
+    start: new Date(booking.start_date),
+    end: new Date(booking.end_date),
+    resourceId: booking.resource_id,
+    status: booking.status,
+    booking,
+  }));
+
+  const eventStyleGetter = (event) => {
+    let backgroundColor = "#6b7280";
+
+    if (event.status === "confirmed") backgroundColor = "#16a34a";
+    if (event.status === "pending") backgroundColor = "#f59e0b";
+    if (event.status === "cancelled") backgroundColor = "#dc2626";
+
+    return {
+      style: {
+        backgroundColor,
+        borderRadius: "6px",
+        border: "none",
+        color: "#fff",
+        fontSize: "12px",
+        padding: "2px 6px",
+      },
+    };
+  };
+
+  return (
+    <div style={s.page}>
+      <div style={s.pageTitle}>Booking Calendar</div>
+      <div style={s.pageSub}>View bookings by date in calendar format</div>
+
+      {error && <div style={s.errorState}>Error: {error}</div>}
+
+      {loading ? (
+        <div style={s.loadingState}>Loading calendar...</div>
+      ) : (
+        <div style={{ ...s.panel, height: 700 }}>
+          <Calendar
+            localizer={localizer}
+            events={events}
+            startAccessor="start"
+            endAccessor="end"
+            defaultView="month"
+            views={["month", "week", "day", "agenda"]}
+            style={{ height: "100%" }}
+            eventPropGetter={eventStyleGetter}
+            onSelectEvent={(event) => setSelectedEvent(event)}
+          />
+        </div>
+      )}
+
+      {selectedEvent && (
+        <div style={{ ...s.panel, marginTop: 20 }}>
+          <div style={s.panelTitle}>Booking Details</div>
+          <div style={s.panelSub}>Selected calendar entry</div>
+
+          <div style={s.formGroup}>
+            <label style={s.label}>Booking ID</label>
+            <div style={s.specVal}>{selectedEvent.booking.id}</div>
+          </div>
+
+          <div style={s.formGroup}>
+            <label style={s.label}>Resource ID</label>
+            <div style={s.specVal}>{selectedEvent.booking.resource_id}</div>
+          </div>
+
+          <div style={s.formGroup}>
+            <label style={s.label}>User ID</label>
+            <div style={s.specVal}>{selectedEvent.booking.user_id}</div>
+          </div>
+
+          <div style={s.formGroup}>
+            <label style={s.label}>Status</label>
+            <div style={s.specVal}>{selectedEvent.booking.status}</div>
+          </div>
+
+          <div style={s.formGroup}>
+            <label style={s.label}>Start</label>
+            <div style={s.specVal}>{new Date(selectedEvent.booking.start_date).toLocaleString()}</div>
+          </div>
+
+          <div style={s.formGroup}>
+            <label style={s.label}>End</label>
+            <div style={s.specVal}>{new Date(selectedEvent.booking.end_date).toLocaleString()}</div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 // ─── Icons (inline SVG) ───────────────────────────────────────────────────────
 const ServerIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -1220,6 +1363,15 @@ const userIsAdmin = userRoles.includes("admin");
           <button style={s.tab(adminTab === "approve")} onClick={() => { setAdminTab("approve"); handleViewChange("admin-approve"); }}>
             <ApproveIcon /> Approve Bookings
           </button>
+          <button
+  style={s.tab(adminTab === "calendar")}
+  onClick={() => {
+    setAdminTab("calendar");
+    handleViewChange("admin-calendar");
+  }}
+>
+  <BookIcon /> Booking Calendar
+</button>
         </div>
       )}
 
@@ -1227,6 +1379,7 @@ const userIsAdmin = userRoles.includes("admin");
      {view === "student" && <StudentPage user={user} />}
 {userIsAdmin && view === "admin-book" && <AdminResourcesPage />}
 {userIsAdmin && view === "admin-approve" && <ApprovalPage />}
+{userIsAdmin && view === "admin-calendar" && <AdminCalendarPage />}
     </div>
   );
 }
