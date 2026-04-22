@@ -1,11 +1,11 @@
 const express = require('express');
 const BookingController = require('../controllers/bookingController');
-const authMiddleware = require('../middleware/authMiddleware');
+const authMiddleware = require('../middleware/auth');
 const requireAdmin = require('../middleware/requireAdmin');
 const router = express.Router();
 
 // Logged-in users
-router.get('/check-availability', authMiddleware, BookingController.checkAvailability);
+router.get('/check-availability', BookingController.checkAvailability);
 router.get('/user/:userId', authMiddleware, BookingController.getUserBookings);
 router.get('/resource/:resourceId', authMiddleware, BookingController.getResourceBookings);
 router.get('/:id', authMiddleware, BookingController.getBookingById);

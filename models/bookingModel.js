@@ -86,7 +86,7 @@ class BookingModel {
   static async checkResourceExists(resourceId) {
     try {
       const result = await pool.query(
-        'SELECT id, name, status, hourly_rate FROM resources WHERE id = $1',
+        'SELECT id, name, status, documentation, capacity, hourly_rate FROM resources WHERE id = $1',
         [resourceId]
       );
       return result.rows[0];
@@ -140,6 +140,30 @@ class BookingModel {
     }
   }
 
+static async countOverlappingBookings(resourceId, startDate, endDate, excludeBookingId = null) {
+  try {
+    let query = `
+      SELECT COUNT(*) AS count
+      FROM bookings
+      WHERE resource_id = $1
+      AND status IN ('pending', 'confirmed')
+      AND start_date < $3
+      AND end_date > $2
+    `;
+    const params = [resourceId, startDate, endDate];
+
+    if (excludeBookingId) {
+      query += ' AND id != $4';
+      params.push(excludeBookingId);
+    }
+
+    const result = await pool.query(query, params);
+    return parseInt(result.rows[0].count, 10);
+  } catch (error) {
+    throw new Error(`Error counting overlapping bookings: ${error.message}`);
+  }
+}
+
   static async calculateTotalCost(resourceId, startDate, endDate) {
     try {
       const resource = await this.checkResourceExists(resourceId);
@@ -187,11 +211,13 @@ class BookingModel {
         throw new Error('User not found');
       }
 
-      // Check for conflicting bookings
-      const hasConflict = await this.checkBookingConflict(resourceId, startDate, endDate);
-      if (hasConflict) {
-        throw new Error('Resource is already booked for the requested time period');
-      }
+      // Check overlapping bookings against capacity
+const overlappingCount = await this.countOverlappingBookings(resourceId, startDate, endDate);
+const capacity = parseInt(resource.capacity, 10) || 1;
+
+if (overlappingCount >= capacity) {
+  throw new Error('Resource has reached its booking capacity for the requested time period');
+}
 
       // Check for availability blocks
       const hasBlock = await this.checkAvailabilityBlock(resourceId, startDate, endDate);

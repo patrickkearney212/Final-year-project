@@ -144,6 +144,8 @@ function ResourceCard({ resource, iconColor = "#2563eb", onBook }) {
       <div style={s.specLabel}>Location:</div>
       <div style={s.specVal}>{resource.location || "N/A"}</div>
       <div style={s.availRow}>
+        <div style={s.specLabel}>Capacity:</div>
+<div style={s.specVal}>{resource.capacity || 1}</div>
         <span style={{ fontSize: 12, color: "#6b7280" }}>Resource ID:</span>
         <span style={{ fontSize: 12, fontWeight: 600, color: "#374151" }}>{resource.id}</span>
       </div>
@@ -164,7 +166,25 @@ function BookingModal({ resource, userId, onClose, onSuccess }) {
   const [endDate, setEndDate] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+const [availability, setAvailability] = useState(null);
+useEffect(() => {
+  const fetchAvailability = async () => {
+    if (!startDate || !endDate) {
+      setAvailability(null);
+      return;
+    }
 
+    try {
+      const data = await bookingsApi.checkAvailability(resource.id, startDate, endDate);
+      setAvailability(data);
+    } catch (err) {
+      console.error("Availability error:", err);
+      setAvailability(null);
+    }
+  };
+
+  fetchAvailability();
+}, [startDate, endDate, resource.id]);
   const handleSubmit = async (e) => {
     e.preventDefault();
     
@@ -177,7 +197,10 @@ function BookingModal({ resource, userId, onClose, onSuccess }) {
       setError("End date must be after start date");
       return;
     }
-
+if (availability && availability.remainingCapacity <= 0) {
+    setError("No slots available for the selected dates");
+    return;
+  }
     try {
       setSubmitting(true);
       setError(null);
@@ -235,7 +258,24 @@ function BookingModal({ resource, userId, onClose, onSuccess }) {
               required
             />
           </div>
-
+{availability && (
+  <div style={{
+    background: "#f3f4f6",
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 16,
+    fontSize: 13
+  }}>
+    <div><strong>Total Capacity:</strong> {availability.totalCapacity}</div>
+    <div><strong>Booked:</strong> {availability.bookedCount}</div>
+    <div>
+      <strong>Remaining:</strong>{" "}
+      <span style={{ color: availability.remainingCapacity > 0 ? "#16a34a" : "#dc2626" }}>
+        {availability.remainingCapacity}
+      </span>
+    </div>
+  </div>
+)}
           <div style={{ display: "flex", gap: 10 }}>
             <button type="button" onClick={onClose} style={{ flex: 1, padding: "10px 0", border: "1px solid #d1d5db", borderRadius: 7, background: "#fff", cursor: "pointer", fontWeight: 600 }}>Cancel</button>
             <button type="submit" style={{ flex: 1, padding: "10px 0", borderRadius: 7, background: "#1a1d23", color: "#fff", border: "none", cursor: "pointer", fontWeight: 600 }} disabled={submitting}>
@@ -394,6 +434,443 @@ const getStatusColor = (status) => {
           )
         )}
       </div>
+    </div>
+  );
+}
+
+function AdminResourcesPage() {
+  const [resources, setResources] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const [editingResource, setEditingResource] = useState(null);
+  const [form, setForm] = useState({
+    name: "",
+    description: "",
+    location: "",
+    status: "available",
+    documentation: "",
+  });
+  const [saving, setSaving] = useState(false);
+
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [createForm, setCreateForm] = useState({
+    name: "",
+    description: "",
+    location: "",
+    status: "available",
+    documentation: "",
+    ownerId: "",
+  });
+  const [creating, setCreating] = useState(false);
+
+  const fetchResources = async () => {
+    try {
+      setLoading(true);
+      const resourcesData = await resourcesApi.getAll(1, 100);
+      setResources(resourcesData || []);
+      setError(null);
+    } catch (err) {
+      setError(err.message);
+      console.error("Error fetching resources:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchResources();
+  }, []);
+
+  const openEdit = (resource) => {
+    setEditingResource(resource);
+    setForm({
+      name: resource.name || "",
+      description: resource.description || "",
+      location: resource.location || "",
+      status: resource.status || "available",
+      documentation: resource.documentation || "",
+    });
+  };
+
+  const closeEdit = () => {
+    setEditingResource(null);
+    setForm({
+      name: "",
+      description: "",
+      location: "",
+      status: "available",
+      documentation: "",
+    });
+  };
+
+  const setField = (key, value) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+
+    if (!editingResource) return;
+
+    try {
+      setSaving(true);
+      await resourcesApi.update(editingResource.id, form);
+      await fetchResources();
+      closeEdit();
+    } catch (err) {
+      alert(`Error updating resource: ${err.message}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const setCreateField = (key, value) => {
+    setCreateForm((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const closeCreate = () => {
+    setShowCreateModal(false);
+    setCreateForm({
+      name: "",
+      description: "",
+      location: "",
+      status: "available",
+      documentation: "",
+      ownerId: "",
+    });
+  };
+
+  const handleCreate = async (e) => {
+    e.preventDefault();
+
+    try {
+      setCreating(true);
+
+      await resourcesApi.create(
+        createForm.name,
+        createForm.description,
+        createForm.location,
+        parseInt(createForm.ownerId, 10),
+        createForm.status,
+        createForm.documentation
+      );
+
+      await fetchResources();
+      closeCreate();
+    } catch (err) {
+      alert(`Error creating resource: ${err.message}`);
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  return (
+    <div style={s.page}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+        <div>
+          <div style={s.pageTitle}>Manage Resources</div>
+          <div style={s.pageSub}>
+            Edit resource names, descriptions, locations, status, and documentation
+          </div>
+        </div>
+        <button
+          style={{ ...s.logoutBtn, background: "#1a1d23", color: "#fff", borderColor: "#1a1d23" }}
+          onClick={() => setShowCreateModal(true)}
+        >
+          Add Resource
+        </button>
+      </div>
+
+      {error && <div style={s.errorState}>Error: {error}</div>}
+
+      {loading ? (
+        <div style={s.loadingState}>Loading resources...</div>
+      ) : resources.length === 0 ? (
+        <div style={s.emptyState}>No resources found</div>
+      ) : (
+        <div style={s.panel}>
+          <table style={s.table}>
+            <thead>
+              <tr>
+                {["ID", "Name", "Location", "Status", "Documentation", "Actions"].map((h) => (
+                  <th key={h} style={s.th}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {resources.map((resource) => (
+                <tr key={resource.id}>
+                  <td style={s.td}>{resource.id}</td>
+                  <td style={s.td}>{resource.name}</td>
+                  <td style={s.td}>{resource.location || "N/A"}</td>
+                  <td style={s.td}>
+                    <span style={s.badge(resource.status === "available" ? "#16a34a" : "#6b7280")}>
+                      {resource.status}
+                    </span>
+                  </td>
+                  <td style={s.td}>
+                    {resource.documentation
+                      ? resource.documentation.startsWith("http")
+                        ? "Link"
+                        : resource.documentation.slice(0, 50) + (resource.documentation.length > 50 ? "..." : "")
+                      : "None"}
+                  </td>
+                  <td style={s.td}>
+                    <button
+                      style={{
+                        ...s.logoutBtn,
+                        padding: "6px 12px",
+                        fontSize: 12,
+                      }}
+                      onClick={() => openEdit(resource)}
+                    >
+                      Edit
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {editingResource && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1000,
+          }}
+        >
+          <div style={{ background: "#fff", borderRadius: 12, padding: 24, width: "90%", maxWidth: 520 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <div style={{ fontSize: 18, fontWeight: 700 }}>Edit Resource</div>
+              <button
+                onClick={closeEdit}
+                style={{ background: "none", border: "none", fontSize: 24, cursor: "pointer", color: "#6b7280" }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSave}>
+              <div style={s.formGroup}>
+                <label style={s.label}>Name</label>
+                <input
+                  style={s.input}
+                  value={form.name}
+                  onChange={(e) => setField("name", e.target.value)}
+                  required
+                />
+              </div>
+
+              <div style={s.formGroup}>
+                <label style={s.label}>Description</label>
+                <textarea
+                  style={s.textarea}
+                  value={form.description}
+                  onChange={(e) => setField("description", e.target.value)}
+                />
+              </div>
+
+              <div style={s.formGroup}>
+                <label style={s.label}>Location</label>
+                <input
+                  style={s.input}
+                  value={form.location}
+                  onChange={(e) => setField("location", e.target.value)}
+                />
+              </div>
+
+              <div style={s.formGroup}>
+                <label style={s.label}>Status</label>
+                <select
+                  style={s.select}
+                  value={form.status}
+                  onChange={(e) => setField("status", e.target.value)}
+                >
+                  <option value="available">Available</option>
+                  <option value="unavailable">Unavailable</option>
+                  <option value="retired">Retired</option>
+                </select>
+              </div>
+
+              <div style={s.formGroup}>
+                <label style={s.label}>Documentation</label>
+                <textarea
+                  style={s.textarea}
+                  value={form.documentation}
+                  onChange={(e) => setField("documentation", e.target.value)}
+                  placeholder="Paste a URL or write instructions for how this resource works"
+                />
+              </div>
+
+              <div style={{ display: "flex", gap: 10 }}>
+                <button
+                  type="button"
+                  onClick={closeEdit}
+                  style={{
+                    flex: 1,
+                    padding: "10px 0",
+                    border: "1px solid #d1d5db",
+                    borderRadius: 7,
+                    background: "#fff",
+                    cursor: "pointer",
+                    fontWeight: 600,
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  style={{
+                    flex: 1,
+                    padding: "10px 0",
+                    borderRadius: 7,
+                    background: "#1a1d23",
+                    color: "#fff",
+                    border: "none",
+                    cursor: "pointer",
+                    fontWeight: 600,
+                  }}
+                >
+                  {saving ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {showCreateModal && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1000,
+          }}
+        >
+          <div style={{ background: "#fff", borderRadius: 12, padding: 24, width: "90%", maxWidth: 520 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <div style={{ fontSize: 18, fontWeight: 700 }}>Create Resource</div>
+              <button
+                onClick={closeCreate}
+                style={{ background: "none", border: "none", fontSize: 24, cursor: "pointer", color: "#6b7280" }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleCreate}>
+              <div style={s.formGroup}>
+                <label style={s.label}>Name</label>
+                <input
+                  style={s.input}
+                  value={createForm.name}
+                  onChange={(e) => setCreateField("name", e.target.value)}
+                  required
+                />
+              </div>
+
+              <div style={s.formGroup}>
+                <label style={s.label}>Description</label>
+                <textarea
+                  style={s.textarea}
+                  value={createForm.description}
+                  onChange={(e) => setCreateField("description", e.target.value)}
+                />
+              </div>
+
+              <div style={s.formGroup}>
+                <label style={s.label}>Location</label>
+                <input
+                  style={s.input}
+                  value={createForm.location}
+                  onChange={(e) => setCreateField("location", e.target.value)}
+                />
+              </div>
+
+              <div style={s.formGroup}>
+                <label style={s.label}>Status</label>
+                <select
+                  style={s.select}
+                  value={createForm.status}
+                  onChange={(e) => setCreateField("status", e.target.value)}
+                >
+                  <option value="available">Available</option>
+                  <option value="unavailable">Unavailable</option>
+                  <option value="retired">Retired</option>
+                </select>
+              </div>
+
+              <div style={s.formGroup}>
+                <label style={s.label}>Documentation</label>
+                <textarea
+                  style={s.textarea}
+                  value={createForm.documentation}
+                  onChange={(e) => setCreateField("documentation", e.target.value)}
+                  placeholder="Paste a URL or write instructions"
+                />
+              </div>
+
+              <div style={s.formGroup}>
+                <label style={s.label}>Owner ID</label>
+                <input
+                  style={s.input}
+                  type="number"
+                  value={createForm.ownerId}
+                  onChange={(e) => setCreateField("ownerId", e.target.value)}
+                  required
+                />
+              </div>
+
+              <div style={{ display: "flex", gap: 10 }}>
+                <button
+                  type="button"
+                  onClick={closeCreate}
+                  style={{
+                    flex: 1,
+                    padding: "10px 0",
+                    border: "1px solid #d1d5db",
+                    borderRadius: 7,
+                    background: "#fff",
+                    cursor: "pointer",
+                    fontWeight: 600,
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creating}
+                  style={{
+                    flex: 1,
+                    padding: "10px 0",
+                    borderRadius: 7,
+                    background: "#1a1d23",
+                    color: "#fff",
+                    border: "none",
+                    cursor: "pointer",
+                    fontWeight: 600,
+                  }}
+                >
+                  {creating ? "Creating..." : "Create Resource"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -748,7 +1225,7 @@ const userIsAdmin = userRoles.includes("admin");
 
       {/* Page content */}
      {view === "student" && <StudentPage user={user} />}
-{userIsAdmin && view === "admin-book" && <StudentPage user={user} />}
+{userIsAdmin && view === "admin-book" && <AdminResourcesPage />}
 {userIsAdmin && view === "admin-approve" && <ApprovalPage />}
     </div>
   );

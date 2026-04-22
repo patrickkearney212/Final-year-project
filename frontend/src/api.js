@@ -60,10 +60,10 @@ export const resourcesApi = {
   /**
    * Create a new resource (admin only)
    */
-  create: async (name, description, location, ownerId, status = 'available') => {
+  create: async (name, description, location, ownerId, status = 'available', documentation = ' ') => {
     const response = await apiCall('/resources', {
       method: 'POST',
-      body: JSON.stringify({ name, description, location, ownerId, status }),
+      body: JSON.stringify({ name, description, location, ownerId, status, documentation }),
     });
     return response.data;
   },
@@ -114,7 +114,12 @@ export const bookingsApi = {
     const response = await apiCall(`/bookings/user/${userId}?page=${page}&limit=${limit}`);
     return response;
   },
-
+checkAvailability: async (resourceId, startDate, endDate) => {
+  const response = await apiCall(
+    `/bookings/check-availability?resourceId=${resourceId}&startDate=${startDate}&endDate=${endDate}`
+  );
+  return response.data;
+},
   /**
    * Get bookings for a specific resource
    */

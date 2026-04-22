@@ -4,7 +4,7 @@ class ResourceModel {
   static async getAllResources(limit = 10, offset = 0) {
     try {
       const result = await pool.query(
-        'SELECT id, name, description, status, location, owner_id, created_at FROM resources LIMIT $1 OFFSET $2',
+        'SELECT id, name, description, status, location, documentation, capacity, owner_id, created_at FROM resources LIMIT $1 OFFSET $2',
         [limit, offset]
       );
       return result.rows;
@@ -16,7 +16,7 @@ class ResourceModel {
   static async getResourceById(id) {
     try {
       const result = await pool.query(
-        'SELECT id, name, description, status, location, owner_id, created_at FROM resources WHERE id = $1',
+        'SELECT id, name, description, status, location, documentation, capacity, owner_id, created_at FROM resources WHERE id = $1',
         [id]
       );
       return result.rows[0];
@@ -28,7 +28,7 @@ class ResourceModel {
   static async getResourcesByStatus(status, limit = 10, offset = 0) {
     try {
       const result = await pool.query(
-        'SELECT id, name, description, status, location, owner_id, created_at FROM resources WHERE status = $1 LIMIT $2 OFFSET $3',
+        'SELECT id, name, description, status, location, documentation, capacity, owner_id, created_at FROM resources WHERE status = $1 LIMIT $2 OFFSET $3',
         [status, limit, offset]
       );
       return result.rows;
@@ -37,11 +37,11 @@ class ResourceModel {
     }
   }
 
-  static async createResource(name, description, location, ownerId, status = 'available') {
+  static async createResource(name, description, location, ownerId, status = 'available', documentation = null, capacity = 1) {
     try {
       const result = await pool.query(
-        'INSERT INTO resources (name, description, status, location, owner_id) VALUES ($1, $2, $3, $4, $5) RETURNING id, name, description, status, location, owner_id, created_at',
-        [name, description, status, location, ownerId]
+        'INSERT INTO resources (name, description, status, location, documentation, capacity, owner_id) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, name, description, status, location, documentation, capacity, owner_id, created_at',
+        [name, description, status, location, documentation, capacity, ownerId]
       );
       return result.rows[0];
     } catch (error) {
@@ -49,11 +49,11 @@ class ResourceModel {
     }
   }
 
-  static async updateResource(id, name, description, location, status) {
+  static async updateResource(id, name, description, location, status, documentation, capacity) {
     try {
       const result = await pool.query(
-        'UPDATE resources SET name = $1, description = $2, location = $3, status = $4 WHERE id = $5 RETURNING id, name, description, status, location, owner_id, created_at',
-        [name, description, location, status, id]
+        'UPDATE resources SET name = $1, description = $2, location = $3, status = $4, documentation = $5, capacity = $6 WHERE id = $7 RETURNING id, name, description, status, location, documentation, capacity, owner_id, created_at',
+        [name, description, location, status, documentation, capacity, id]
       );
       return result.rows[0];
     } catch (error) {

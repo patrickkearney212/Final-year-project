@@ -41,29 +41,45 @@ class ResourceController {
   }
 
   static async createResource(req, res) {
-    try {
-      const { name, description, location, ownerId, status } = req.body;
-      const resource = await ResourceModel.createResource(name, description, location, ownerId, status);
-      res.status(201).json({ success: true, data: resource, message: 'Resource created successfully' });
-    } catch (error) {
-      logger.error(`Error creating resource: ${error.message}`);
-      res.status(500).json({ success: false, error: error.message });
-    }
+  try {
+    const { name, description, location, ownerId, status, documentation, capacity } = req.body;
+    const resource = await ResourceModel.createResource(
+      name,
+      description,
+      location,
+      ownerId,
+      status,
+      documentation,
+      capacity || 1
+    );
+    res.status(201).json({ success: true, data: resource, message: 'Resource created successfully' });
+  } catch (error) {
+    logger.error(`Error creating resource: ${error.message}`);
+    res.status(500).json({ success: false, error: error.message });
   }
+}
 
-  static async updateResource(req, res) {
-    try {
-      const { name, description, location, status } = req.body;
-      const resource = await ResourceModel.updateResource(req.params.id, name, description, location, status);
-      if (!resource) {
-        return res.status(404).json({ success: false, error: 'Resource not found' });
-      }
-      res.json({ success: true, data: resource, message: 'Resource updated successfully' });
-    } catch (error) {
-      logger.error(`Error updating resource: ${error.message}`);
-      res.status(500).json({ success: false, error: error.message });
+ static async updateResource(req, res) {
+  try {
+    const { name, description, location, status, documentation, capacity } = req.body;
+    const resource = await ResourceModel.updateResource(
+      req.params.id,
+      name,
+      description,
+      location,
+      status,
+      documentation,
+      capacity || 1
+    );
+    if (!resource) {
+      return res.status(404).json({ success: false, error: 'Resource not found' });
     }
+    res.json({ success: true, data: resource, message: 'Resource updated successfully' });
+  } catch (error) {
+    logger.error(`Error updating resource: ${error.message}`);
+    res.status(500).json({ success: false, error: error.message });
   }
+}
 
   static async deleteResource(req, res) {
     try {
