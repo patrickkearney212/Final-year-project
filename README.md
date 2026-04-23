@@ -543,18 +543,7 @@ curl http://localhost:3000/api/users?page=1&limit=10
 - **Utils**: Logging, helpers, and utility functions
 - **Config**: Database connection pool and application constants
 
-## Key Features
 
-- ✅ RESTful API design
-- ✅ PostgreSQL database integration
-- ✅ Connection pooling for efficiency
-- ✅ Pagination support for list endpoints
-- ✅ Error handling middleware
-- ✅ Input validation
-- ✅ JWT authentication ready
-- ✅ Logging system
-- ✅ CORS enabled
-- ✅ Environment-based configuration
 
 ## Development
 
